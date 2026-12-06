@@ -12,8 +12,10 @@ source from that project is incorporated.
 - Musical interventions are bounded to one colony per four generations (at
   most 13 cells), with no injection during paused or pending-seek playback.
   Quiet recovery changes at most one cell per 20 generations.
-- Track progress expands the inhabitable territory; dominance rules remain
-  unchanged. New instances and seeks deterministically construct a
+- Track progress progressively opens seeded, scattered 3 × 3 micro-habitats
+  with cell-level threshold jitter; dominance rules remain unchanged. Early
+  injections and quiet recovery prefer isolated empty territory, with eligible
+  fallback cells when space is scarce. New instances and seeks deterministically construct a
   chapter-appropriate starting state, with at most 72 silent warm-up steps.
 - A continuous realtime instance preserves the grid through presentation
   changes, ordinary resize, pause/resume and music silence. Recording identity
@@ -33,6 +35,6 @@ source from that project is incorporated.
   not guaranteed.
 
 The display uses one packed RG8 state texture (previous/current species) and a
-single presentation shader. Palette, injection pressure and progression are
-initial artistic defaults; verify on actual music, portrait and landscape,
+single presentation shader. The palette uses muted mineral, oceanic and nebular hues with restrained
+cell relief; injection pressure and progression remain theme-local defaults; verify on actual music, portrait and landscape,
 mobile, lyric compositions, preview scrubbing and final export.

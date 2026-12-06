@@ -74,38 +74,26 @@ export function nextCell(
   return d;
 }
 
-// Five spatially separated seed beds make the narrative a revelation of
-// territory, not a changing dominance rule. The grid itself never resizes.
+// Seeded micro-habitats open across the whole lattice, rather than expanding
+// outwards from a handful of founding centres. The small correlated patches
+// give local competition room to develop without a large radial silhouette.
 function makeHabitat(seed: number): Uint16Array {
-  const distances = new Uint16Array(CELL_COUNT);
-  const centres: Array<readonly [number, number]> = [];
-  for (let i = 0; i < 5; i += 1) {
-    const x = Math.floor(((i + 0.5) * GRID_WIDTH) / 5);
-    centres.push([
-      x + (hash(seed, i, 811) % 7) - 3,
-      6 + (hash(seed, i, 812) % (GRID_HEIGHT - 12)),
-    ]);
-  }
-  let maximum = 1;
+  const thresholds = new Uint16Array(CELL_COUNT);
+  const patchWidth = Math.ceil(GRID_WIDTH / 3);
   for (let i = 0; i < CELL_COUNT; i += 1) {
     const x = i % GRID_WIDTH;
     const y = Math.floor(i / GRID_WIDTH);
-    let distance = 65535;
-    for (const [cx, cy] of centres) {
-      distance = Math.min(distance, (x - cx) ** 2 + (y - cy) ** 2);
-    }
-    distances[i] = distance;
-    maximum = Math.max(maximum, distance);
+    const patch = Math.floor(y / 3) * patchWidth + Math.floor(x / 3);
+    const base = hash(seed, patch, 811) % 1001;
+    const jitter = (hash(seed, i, 812) % 81) - 40;
+    thresholds[i] = Math.max(0, Math.min(1000, base + jitter));
   }
-  for (let i = 0; i < CELL_COUNT; i += 1) {
-    distances[i] = Math.floor((distances[i] * 1000) / maximum);
-  }
-  return distances;
+  return thresholds;
 }
 
 export function habitatLimit(progress: number): number {
   const p = unit(progress);
-  return Math.floor(45 + 955 * p ** 1.55);
+  return Math.floor(70 + 930 * (1 - (1 - p) ** 2.2));
 }
 
 export class ChromaticGrid {
@@ -117,17 +105,53 @@ export class ChromaticGrid {
   private quietSteps = 0;
   private readonly counts = new Uint16Array(9);
 
-  private chooseCell(limit: number, salt: number, emptyOnly = false): number {
+  private chooseCell(
+    limit: number,
+    salt: number,
+    emptyOnly = false,
+    scattered = false,
+  ): number {
     const start = hash(this.seed, this.generation, salt) % CELL_COUNT;
+    // 235 is coprime to 2304: visit every cell once in a spatially dispersed
+    // order. Prefer isolated empty substrate, with an ordinary eligible cell
+    // as fallback when open territory is scarce.
+    let fallback = -1;
     for (let offset = 0; offset < CELL_COUNT; offset += 1) {
-      const index = (start + offset) % CELL_COUNT;
+      const index = (start + offset * 235) % CELL_COUNT;
       if (
-        this.habitat[index] <= limit &&
-        (!emptyOnly || this.current[index] === 0)
+        this.habitat[index] > limit ||
+        (emptyOnly && this.current[index] !== 0)
       )
-        return index;
+        continue;
+      if (!scattered) return index;
+      if (
+        fallback < 0 ||
+        (this.current[fallback] !== 0 && this.current[index] === 0)
+      )
+        fallback = index;
+      if (this.current[index] !== 0) continue;
+      const x = index % GRID_WIDTH;
+      const y = Math.floor(index / GRID_WIDTH);
+      let isolated = true;
+      for (let dy = -2; dy <= 2 && isolated; dy += 1) {
+        for (let dx = -2; dx <= 2; dx += 1) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (
+            nx >= 0 &&
+            nx < GRID_WIDTH &&
+            ny >= 0 &&
+            ny < GRID_HEIGHT &&
+            this.current[ny * GRID_WIDTH + nx] !== 0
+          ) {
+            isolated = false;
+            break;
+          }
+        }
+      }
+      if (isolated) return index;
     }
-    return -1;
+    return fallback;
   }
 
   reset(seed: number, progress: number): void {
@@ -139,7 +163,7 @@ export class ChromaticGrid {
     this.previous.fill(0);
     const limit = habitatLimit(progress);
     for (let species = 1; species <= 8; species += 1) {
-      const index = this.chooseCell(limit, 100 + species, true);
+      const index = this.chooseCell(limit, 100 + species, true, true);
       if (index >= 0) this.current[index] = species;
     }
     // A recreated/scrubbed scene is a deterministic chapter approximation,
@@ -179,7 +203,12 @@ export class ChromaticGrid {
       ),
     );
     const species = first + variant;
-    const centre = this.chooseCell(limit, 904);
+    const centre = this.chooseCell(
+      limit,
+      904,
+      false,
+      limit < habitatLimit(0.35),
+    );
     if (centre < 0) return;
     const cx = centre % GRID_WIDTH;
     const cy = Math.floor(centre / GRID_WIDTH);
@@ -215,7 +244,12 @@ export class ChromaticGrid {
       }
     }
     if (!missing && this.quietSteps < 20) return;
-    const index = this.chooseCell(limit, 1002);
+    const index = this.chooseCell(
+      limit,
+      1002,
+      false,
+      limit < habitatLimit(0.35),
+    );
     if (index < 0) return;
     const resident = this.current[index];
     this.current[index] =

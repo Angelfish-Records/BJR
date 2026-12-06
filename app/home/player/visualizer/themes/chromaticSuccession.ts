@@ -30,14 +30,14 @@ uniform float uEnergy;
 const ivec2 GRID = ivec2(64, 36);
 const vec3 PALETTE[9] = vec3[9](
   vec3(0.018, 0.022, 0.029),
-  vec3(0.65, 0.17, 0.19),
-  vec3(0.79, 0.35, 0.12),
-  vec3(0.76, 0.61, 0.22),
-  vec3(0.18, 0.56, 0.34),
-  vec3(0.12, 0.57, 0.59),
-  vec3(0.19, 0.35, 0.75),
-  vec3(0.43, 0.25, 0.68),
-  vec3(0.67, 0.23, 0.48)
+  vec3(0.52, 0.25, 0.32),
+  vec3(0.71, 0.43, 0.33),
+  vec3(0.73, 0.65, 0.43),
+  vec3(0.40, 0.55, 0.43),
+  vec3(0.20, 0.46, 0.48),
+  vec3(0.40, 0.63, 0.70),
+  vec3(0.31, 0.36, 0.57),
+  vec3(0.57, 0.43, 0.60)
 );
 ivec2 stateAt(ivec2 cell) {
   return ivec2(floor(texelFetch(uState, clamp(cell, ivec2(0), GRID - 1), 0).rg * 255.0 + 0.5));
@@ -57,16 +57,16 @@ void main() {
   vec2 distanceToEdge = min(local, 1.0 - local);
   float edge = min(distanceToEdge.x, distanceToEdge.y);
   float aa = max(fwidth(lattice.x), fwidth(lattice.y));
-  float gap = smoothstep(0.035 - aa, 0.035 + aa, edge);
+  float gap = smoothstep(0.022 - aa, 0.022 + aa, edge);
   float boundary = 0.0;
   if (state.y != stateAt(cell + ivec2(-1, 0)).y) boundary = max(boundary, 1.0 - smoothstep(0.03, 0.24, local.x));
   if (state.y != stateAt(cell + ivec2(1, 0)).y) boundary = max(boundary, 1.0 - smoothstep(0.03, 0.24, 1.0 - local.x));
   if (state.y != stateAt(cell + ivec2(0, -1)).y) boundary = max(boundary, 1.0 - smoothstep(0.03, 0.24, local.y));
   if (state.y != stateAt(cell + ivec2(0, 1)).y) boundary = max(boundary, 1.0 - smoothstep(0.03, 0.24, 1.0 - local.y));
   float chapter = smoothstep(0.15, 0.85, uProgress);
-  float material = 0.79 + 0.21 * smoothstep(0.0, 0.45, edge);
+  float material = 0.92 + 0.08 * smoothstep(0.0, 0.45, edge);
   vec3 surface = colour * material * (0.84 + 0.12 * chapter);
-  surface += colour * occupied * (boundary * (0.12 + 0.20 * chapter) + converted * (0.25 + 0.30 * uEnergy));
+  surface += colour * occupied * (boundary * (0.07 + 0.12 * chapter) + converted * (0.25 + 0.30 * uEnergy));
   surface = mix(vec3(0.009, 0.012, 0.018), surface, gap);
   float vignette = 1.0 - 0.22 * smoothstep(0.22, 0.72, length(vUv - 0.5));
   fragColor = vec4(clamp(surface * vignette, 0.0, 1.0), 1.0);

@@ -4,6 +4,7 @@ import {
   ChromaticClock,
   ChromaticGrid,
   GRID_WIDTH,
+  GRID_HEIGHT,
   habitatLimit,
   nextCell,
   recordingSeed,
@@ -149,6 +150,53 @@ assert(
   population(0.1) < population(0.5) && population(0.5) < population(0.9),
   "chapter population distinction",
 );
+
+// Early treble interventions should found new colonies across the map, not
+// merely paint the margins of the original settlements. Compare every birth
+// with the previous generation; exclude births within two cells of old life.
+const treble = { energy: 1, rms: 1, bass: 0, mid: 0, treble: 1, centroid: 0.7 };
+for (const seed of [0, 1, 42, 12345]) {
+  const grid = new ChromaticGrid();
+  grid.reset(seed, 0);
+  let isolatedBirths = 0;
+  const regions = new Set<number>();
+  for (let tick = 1; tick <= 200; tick += 1) {
+    grid.step(tick / 2000, treble);
+    for (let index = 0; index < CELL_COUNT; index += 1) {
+      if (!grid.current[index] || grid.previous[index]) continue;
+      const x = index % GRID_WIDTH;
+      const y = Math.floor(index / GRID_WIDTH);
+      let isolated = true;
+      for (let dy = -2; dy <= 2 && isolated; dy += 1) {
+        for (let dx = -2; dx <= 2; dx += 1) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (
+            nx >= 0 &&
+            nx < GRID_WIDTH &&
+            ny >= 0 &&
+            ny < GRID_HEIGHT &&
+            grid.previous[ny * GRID_WIDTH + nx]
+          ) {
+            isolated = false;
+            break;
+          }
+        }
+      }
+      if (isolated) {
+        isolatedBirths += 1;
+        regions.add(Math.floor(x / 8) + 8 * Math.floor(y / 6));
+      }
+    }
+  }
+  assert(
+    isolatedBirths >= 20 && regions.size >= 16,
+    "early nucleation must scatter across the lattice",
+  );
+  console.log(
+    `PASS_SCATTERED_NUCLEATION seed=${seed} births=${isolatedBirths} regions=${regions.size}`,
+  );
+}
 
 const frame = (
   time: number,
