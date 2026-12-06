@@ -1,8 +1,8 @@
 // web/app/home/player/visualizer/core/themeRegistry.ts
 
-import type { Theme } from "../types";
+import type { Theme, ThemePlaybackContext } from "../types";
 
-export type ThemeFactory = () => Theme;
+export type ThemeFactory = (getPlayback?: () => ThemePlaybackContext) => Theme;
 
 type NebulaMod = typeof import("../themes/nebula");
 type LatticeMod = typeof import("../themes/gravitationalLattice");
@@ -50,7 +50,8 @@ export type ThemeName =
   | "wormhole-throat"
   | "apparatus"
   | "censorium"
-  | "lockstep";
+  | "lockstep"
+  | "chromatic-succession";
 
 const themeCache = new Map<ThemeName, ThemeFactory>();
 
@@ -160,6 +161,9 @@ export function canonicalThemeName(raw: string | undefined | null): ThemeName {
     case "phase-lock":
       return "lockstep";
 
+    case "chromatic-succession":
+      return "chromatic-succession";
+
     case "nebula":
     default:
       return "nebula";
@@ -250,8 +254,11 @@ const THEME_LOADERS: Record<ThemeName, () => Promise<ThemeFactory>> = {
       .createCensoriumTheme,
 
   lockstep: async () =>
-    ((await import("../themes/lockstep")) as LockstepMod)
-      .createLockstepTheme,
+    ((await import("../themes/lockstep")) as LockstepMod).createLockstepTheme,
+
+  "chromatic-succession": async () =>
+    (await import("../themes/chromaticSuccession"))
+      .createChromaticSuccessionTheme,
 };
 
 export async function loadThemeFactory(

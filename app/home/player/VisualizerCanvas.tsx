@@ -44,6 +44,17 @@ export default function VisualizerCanvas(
     player.intent === "play";
 
   const themeNameRef = React.useRef<ThemeName>(themeName);
+  const seekRef = React.useRef({
+    seekVersion: player.seekNonce,
+    seeking: player.seeking,
+  });
+
+  React.useEffect(() => {
+    seekRef.current = {
+      seekVersion: player.seekNonce,
+      seeking: player.seeking,
+    };
+  }, [player.seekNonce, player.seeking]);
 
   React.useEffect(() => {
     themeNameRef.current = themeName;
@@ -156,7 +167,16 @@ export default function VisualizerCanvas(
 
       if (cancelled || engineRef.current !== engine) return;
 
-      engine.setTargetTheme(factory());
+      engine.setTargetTheme(
+        themeName === "chromatic-succession"
+          ? factory(() => ({
+              recordingId: mediaSurface.getRecordingId() ?? "",
+              seekVersion: seekRef.current.seekVersion,
+              seeking: seekRef.current.seeking,
+              playing: mediaSurface.getStatus() === "playing",
+            }))
+          : factory(),
+      );
     })().catch(() => {});
 
     return () => {

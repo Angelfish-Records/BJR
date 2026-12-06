@@ -24,6 +24,7 @@ const THEME_OPTIONS = [
   { title: "The Apparatus", value: "apparatus" },
   { title: "Censorium", value: "censorium" },
   { title: "Lockstep", value: "lockstep" },
+  { title: "Chromatic Succession", value: "chromatic-succession" },
 ];
 
 const TIER_OPTIONS = [

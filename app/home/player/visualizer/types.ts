@@ -38,6 +38,14 @@ export type ThemeRenderOptions = {
   mode?: VisualizerRenderMode;
 };
 
+/** Optional visual-only playback authority for stateful theme factories. */
+export type ThemePlaybackContext = {
+  recordingId: string;
+  seekVersion: number;
+  seeking: boolean;
+  playing: boolean;
+};
+
 export type Theme = {
   name: string;
   init(gl: WebGL2RenderingContext): void;

@@ -121,6 +121,8 @@ type PlayerVisualState = {
   playRequestPending: boolean;
   current?: PlayerTrack;
   firstQueuedTrack?: PlayerTrack;
+  seekNonce: number;
+  seeking: boolean;
 };
 
 const PlayerCtx = React.createContext<(PlayerState & PlayerActions) | null>(
@@ -514,9 +516,7 @@ function findRequestedInitialCurrent(
 
   if (!recordingId) return null;
 
-  return (
-    queue.find((track) => track.recordingId === recordingId) ?? null
-  );
+  return queue.find((track) => track.recordingId === recordingId) ?? null;
 }
 
 type QueueSelectionState = Pick<
@@ -539,8 +539,7 @@ function resolveQueueSelectionState(
 
   return {
     positionMs: state.current ? state.positionMs : 0,
-    selectedRecordingId:
-      state.selectedRecordingId ?? nextCurrent?.recordingId,
+    selectedRecordingId: state.selectedRecordingId ?? nextCurrent?.recordingId,
     pendingRecordingId: state.pendingRecordingId,
   };
 }
@@ -576,11 +575,7 @@ function applyQueueState(
     assetDurationByPlaybackId: nextAssetDurationByPlaybackId,
     queue: hydratedQueue,
     current: nextCurrent,
-    ...resolveQueueSelectionState(
-      state,
-      nextCurrent,
-      requestedInitialCurrent,
-    ),
+    ...resolveQueueSelectionState(state, nextCurrent, requestedInitialCurrent),
   };
 }
 
@@ -791,8 +786,7 @@ export function PlayerStateProvider(
             }
 
             const nextTrack = hydrateTrack(rawNext, s.durationByRecordingId);
-            const sameTrack =
-              s.current?.recordingId === nextTrack.recordingId;
+            const sameTrack = s.current?.recordingId === nextTrack.recordingId;
 
             const base = {
               ...s,
@@ -1101,6 +1095,8 @@ export function PlayerStateProvider(
     playRequestPending: visualPlayRequestPending,
     current: visualCurrent,
     queue: visualQueue,
+    seekNonce: visualSeekNonce,
+    seeking: visualSeeking,
   } = state;
 
   const firstQueuedTrack = visualQueue[0];
@@ -1112,6 +1108,8 @@ export function PlayerStateProvider(
       playRequestPending: visualPlayRequestPending,
       current: visualCurrent,
       firstQueuedTrack,
+      seekNonce: visualSeekNonce,
+      seeking: visualSeeking,
     }),
     [
       visualStatus,
@@ -1119,6 +1117,8 @@ export function PlayerStateProvider(
       visualPlayRequestPending,
       visualCurrent,
       firstQueuedTrack,
+      visualSeekNonce,
+      visualSeeking,
     ],
   );
 

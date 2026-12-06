@@ -47,7 +47,8 @@ type ThemeName =
   | "wormhole-throat"
   | "apparatus"
   | "censorium"
-  | "lockstep";
+  | "lockstep"
+  | "chromatic-succession";
 
 type RenderRequest = {
   recordingId: string;
@@ -104,6 +105,7 @@ const THEMES: ThemeName[] = [
   "apparatus",
   "censorium",
   "lockstep",
+  "chromatic-succession",
 ];
 
 const PREVIEW_SOURCE_EXTENSIONS = /\.(css|ts|tsx)$/i;
@@ -175,10 +177,7 @@ function safeStem(filename: string): string {
     .slice(0, 80);
 }
 
-function resolveRecordingId(
-  recordingId: string,
-  audioFile: string,
-): string {
+function resolveRecordingId(recordingId: string, audioFile: string): string {
   const requested = recordingId.trim();
   const normalized = safeStem(requested || audioFile);
 
@@ -442,9 +441,7 @@ function assertPromoSettings(
   }
 
   if (body.startSec === undefined || body.endSec === undefined) {
-    throw new Error(
-      "Promo exports require both startSec and endSec",
-    );
+    throw new Error("Promo exports require both startSec and endSec");
   }
 }
 
@@ -590,14 +587,9 @@ export async function POST(req: Request): Promise<NextResponse> {
           )
         : undefined;
 
-    const recordingId = resolveRecordingId(
-      body.recordingId,
-      body.audioFile,
-    );
-    const textVariant =
-      textMode === "lyrics" ? "" : `_${textMode}`;
-    const outputDir =
-      `exports/${recordingId}${textVariant}_${body.themeName}`;
+    const recordingId = resolveRecordingId(body.recordingId, body.audioFile);
+    const textVariant = textMode === "lyrics" ? "" : `_${textMode}`;
+    const outputDir = `exports/${recordingId}${textVariant}_${body.themeName}`;
     const renderFormatName =
       body.renderFormatName ?? inferRenderFormatName(body.width, body.height);
 
